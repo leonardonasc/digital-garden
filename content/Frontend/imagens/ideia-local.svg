@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="230" viewBox="0 0 720 230" role="img" aria-labelledby="title desc">
+  <title id="title">Ideia conectada a uma nota</title>
+  <desc id="desc">Uma semente cresce e se conecta a uma anotação.</desc>
+  <rect width="720" height="230" rx="8" fill="#f1f5f1"/>
+  <path d="M92 159h536" stroke="#a9b9aa" stroke-width="2" stroke-dasharray="5 7"/>
+  <circle cx="160" cy="113" r="37" fill="#deeadf" stroke="#699078" stroke-width="2"/>
+  <path d="M160 131c-4-20-2-31 10-43M159 122c-13-3-21-10-24-20 15 0 24 5 27 15m3-10c3-12 11-18 22-20-2 12-8 20-21 23" fill="none" stroke="#477954" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="331" y="76" width="174" height="74" rx="6" fill="#fff" stroke="#a9b9aa" stroke-width="2"/>
+  <path d="M351 97h113m-113 15h93m-93 15h70" stroke="#9bad9e" stroke-width="4" stroke-linecap="round"/>
+  <text x="160" y="190" text-anchor="middle" fill="#3f6248" font-family="system-ui,sans-serif" font-size="13">ideia</text>
+  <text x="418" y="190" text-anchor="middle" fill="#3f6248" font-family="system-ui,sans-serif" font-size="13">anotação</text>
+</svg>

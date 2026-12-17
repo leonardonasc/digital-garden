@@ -1,0 +1,46 @@
+---
+import { ChevronDown, ChevronRight, ChevronUp, Clock3, Link, Search, X } from '@lucide/astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCollection, render } from 'astro:content';
+import { categoryName, categoryPath, noteUrl } from '../../lib/notes';
+
+export async function getStaticPaths() {
+  const notes = await getCollection('notes');
+  return notes.map((note) => ({ params: { slug: note.id }, props: { note } }));
+}
+
+const { note } = Astro.props;
+const allNotes = await getCollection('notes');
+const { Content, headings } = await render(note);
+const folders = categoryPath(note);
+const category = categoryName(folders.join('/'));
+const fmt = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
+const date = note.data.updatedAt ?? note.data.createdAt;
+---
+<BaseLayout title={note.data.title} description={note.data.description ?? `Anotação em ${category}.`} notes={allNotes} activePath={noteUrl(note)} toc={headings.filter((heading) => heading.depth >= 2 && heading.depth <= 4)}>
+  <article class="page-content note-page">
+    <nav class="breadcrumbs" aria-label="Caminho da anotação">
+      <a href="/">Início</a><ChevronRight size={13} />
+      {folders.map((_, index) => <><a href={`/notas/?categoria=${encodeURIComponent(folders.slice(0, index + 1).join('/'))}`}>{categoryName(folders.slice(0, index + 1).join('/'))}</a><ChevronRight size={13} /></>)}
+      <span>{note.data.title}</span>
+    </nav>
+    <header class="note-heading">
+      <div class="note-heading-meta">{note.data.tags.map((tag) => <a class="tag" href={`/notas/?tag=${encodeURIComponent(tag)}`}>{tag}</a>)}</div>
+      <h1>{note.data.title}</h1>
+      {note.data.description && <p class="note-description">{note.data.description}</p>}
+      <div class="note-dates"><span><Clock3 size={14} /> {note.data.updatedAt ? 'Atualizada' : 'Criada'} em {fmt.format(date)}</span>{note.data.updatedAt && <span>Criada em {fmt.format(note.data.createdAt)}</span>}<button class="note-find-trigger" type="button" data-note-find-open aria-label="Buscar nesta anotação" aria-controls="note-find" aria-expanded="false" title="Buscar nesta anotação (Ctrl+F)"><Search size={15} /></button></div>
+    </header>
+    <div class="note-find-popover" id="note-find" data-note-find role="search" aria-label="Buscar no conteúdo desta anotação" hidden>
+      <Search size={16} aria-hidden="true" />
+      <input id="note-content-search" type="search" placeholder="Buscar nesta anotação..." autocomplete="off" aria-label="Buscar texto nesta anotação" />
+      <span class="note-content-search-count" data-note-find-count aria-live="polite"></span>
+      <span class="note-find-divider" aria-hidden="true"></span>
+      <button type="button" data-note-find-prev aria-label="Ocorrência anterior" title="Ocorrência anterior (Shift+Enter)" disabled><ChevronUp size={15} /></button>
+      <button type="button" data-note-find-next aria-label="Próxima ocorrência" title="Próxima ocorrência (Enter)" disabled><ChevronDown size={15} /></button>
+      <button type="button" data-note-find-close aria-label="Fechar busca" title="Fechar busca (Esc)"><X size={15} /></button>
+    </div>
+    {headings.some((heading) => heading.depth >= 2 && heading.depth <= 4) && <details class="toc-mobile"><summary>Sumário desta anotação</summary><nav class="toc-nav">{headings.filter((heading) => heading.depth >= 2 && heading.depth <= 4).map((heading) => <a class:list={['toc-link', `toc-depth-${heading.depth}`]} href={`#${heading.slug}`}>{heading.text}</a>)}</nav></details>}
+    <div class="markdown-body"><Content /></div>
+    <div class="note-end"><Link size={14} /> Arquivo: <code>content/{note.id}.md</code></div>
+  </article>
+</BaseLayout>

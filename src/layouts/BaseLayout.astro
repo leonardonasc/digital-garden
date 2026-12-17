@@ -1,0 +1,47 @@
+---
+import Sidebar from '../components/Sidebar.astro';
+import '../styles/global.css';
+import type { Note } from '../lib/notes';
+const { title = 'Início', description = 'Biblioteca pessoal de estudos e conhecimentos técnicos.', notes = [], activePath = '/', toc = [] } = Astro.props as { title?: string; description?: string; notes: Note[]; activePath?: string; toc?: { depth: number; slug: string; text: string }[] };
+---
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f7f8f6" />
+    <meta name="description" content={description} />
+    <title>{title} — Digital Garden</title>
+    <script is:inline>
+      try {
+        const savedTheme = localStorage.getItem('digital-garden-theme');
+        document.documentElement.dataset.theme = savedTheme === 'dark' ? 'dark' : 'light';
+      } catch {}
+    </script>
+  </head>
+  <body data-note-path={activePath.startsWith('/nota/') ? activePath.slice('/nota/'.length) : ''}>
+    <Sidebar notes={notes} activePath={activePath} />
+    <header class="mobile-bar">
+      <button class="icon-button" type="button" data-sidebar-open aria-label="Abrir navegação"><span class="menu-lines"></span></button>
+      <a class="mobile-brand" href="/">Digital Garden</a>
+      <button class="icon-button mobile-theme" type="button" data-theme-toggle aria-label="Alternar tema">
+        <span class="theme-icon theme-icon-light"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg></span>
+        <span class="theme-icon theme-icon-dark"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/></svg></span>
+      </button>
+    </header>
+    <div class="app-shell">
+      <main class="main-column" id="main-content"><slot /></main>
+      {toc.length > 0 && (
+        <aside class="toc-sidebar" aria-label="Sumário da anotação">
+          <div class="toc-title">Nesta página</div>
+          <nav class="toc-nav">
+            {toc.map((heading) => <a class:list={['toc-link', `toc-depth-${heading.depth}`]} href={`#${heading.slug}`}>{heading.text}</a>)}
+          </nav>
+        </aside>
+      )}
+    </div>
+    <script>
+      import '../scripts/app.ts';
+    </script>
+  </body>
+</html>

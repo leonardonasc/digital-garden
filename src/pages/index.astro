@@ -1,0 +1,52 @@
+---
+import { ArrowRight, ArrowUpRight } from '@lucide/astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+import { categoryName, getCategories, noteUrl } from '../lib/notes';
+const notes = await getCollection('notes');
+const categories = getCategories(notes);
+const sorted = [...notes].sort((a, b) => (b.data.updatedAt ?? b.data.createdAt).getTime() - (a.data.updatedAt ?? a.data.createdAt).getTime());
+const recent = sorted.slice(0, 5);
+const continueNote = sorted[0];
+const dateFormat = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
+---
+<BaseLayout title="Início" notes={notes} activePath="/">
+  <div class="page-content home-page archive-home">
+    <header class="archive-masthead">
+      <p class="eyebrow">Arquivo pessoal de estudos</p>
+      <h1>Aprender é voltar<br class="desktop-break" /> com novas perguntas.</h1>
+      <p class="lead">Anotações técnicas para consultar, conectar e continuar desenvolvendo ideias.</p>
+    </header>
+
+    {continueNote && <section class="continue-section" aria-labelledby="continue-title">
+      <div class="archive-section-heading"><h2 id="continue-title">Continue lendo</h2></div>
+      <a class="continue-entry" href={noteUrl(continueNote)}>
+        <span class="continue-category">{categoryName(continueNote.id.split('/').slice(0, -1).join('/'))}</span>
+        <span class="continue-copy"><strong>{continueNote.data.title}</strong><span>{continueNote.data.description ?? 'Retome esta anotação.'}</span></span>
+        <time datetime={(continueNote.data.updatedAt ?? continueNote.data.createdAt).toISOString()}>{dateFormat.format(continueNote.data.updatedAt ?? continueNote.data.createdAt)}</time>
+        <span class="continue-action">Continuar leitura <ArrowUpRight size={17} /></span>
+      </a>
+    </section>}
+
+    <section class="archive-overview" aria-label="Resumo da biblioteca">
+      <div><strong>{notes.length}</strong><span>Anotações</span></div>
+    </section>
+
+    <section class="archive-section">
+      <div class="archive-section-heading"><h2>Registro de estudos</h2><a href="/notas/">Todas as anotações <ArrowRight size={15} /></a></div>
+      <div class="study-log">
+        {recent.map((note) => { const date = note.data.updatedAt ?? note.data.createdAt; return <a class="study-log-entry" href={noteUrl(note)}>
+          <time datetime={date.toISOString()}>{dateFormat.format(date)}</time><strong>{note.data.title}</strong>
+          <span class="study-log-description">{note.data.description ?? 'Sem descrição.'}</span>
+          <span class="study-log-meta"><span>{categoryName(note.id.split('/').slice(0, -1).join('/'))}</span></span>
+        </a>; })}
+        {!recent.length && <p class="muted">Adicione anotações Markdown para começar seu arquivo.</p>}
+      </div>
+    </section>
+
+    <section class="archive-section knowledge-section">
+      <div class="archive-section-heading"><h2>Áreas de conhecimento</h2><span>{categories.filter((item) => !item.path.includes('/')).length}</span></div>
+      {categories.length ? <div class="knowledge-grid">{categories.filter((item) => !item.path.includes('/')).map((category) => <a href={`/notas/?categoria=${encodeURIComponent(category.path)}`}><span>{category.name}</span><span>{category.count} {category.count === 1 ? 'anotação' : 'anotações'}</span></a>)}</div> : <p class="muted">As categorias são criadas pelas pastas das suas anotações.</p>}
+    </section>
+  </div>
+</BaseLayout>

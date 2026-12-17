@@ -1,0 +1,44 @@
+---
+import { ArrowRight, Search } from '@lucide/astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+import { categoryName, getCategories, noteUrl } from '../../lib/notes';
+const notes = await getCollection('notes');
+const categories = getCategories(notes);
+const tags = [...new Set(notes.flatMap((note) => note.data.tags))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+const selectedCategory = Astro.url.searchParams.get('categoria') ?? '';
+const dateFormat = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
+---
+<BaseLayout title="Todas as anotações" notes={notes} activePath="/notas">
+  <div class="page-content notes-page">
+    <header class="page-heading">
+      <p class="eyebrow">Arquivo de estudos</p>
+      <h1>Todas as anotações</h1>
+      <p class="lead">{notes.length} {notes.length === 1 ? 'anotação' : 'anotações'} na coleção.</p>
+    </header>
+
+    <div class="collection-search"><Search size={17} /><input id="collection-search" type="search" placeholder="Buscar nesta coleção" aria-label="Buscar anotações" /></div>
+    <form class="filters" id="note-filters" aria-label="Filtrar anotações">
+      <label><span class="sr-only">Categoria</span><select name="categoria" id="filter-category"><option value="">Todas as categorias</option>{categories.map((category) => <option value={category.path} selected={selectedCategory === category.path}>{category.name}</option>)}</select></label>
+      <label><span class="sr-only">Tag</span><select name="tag" id="filter-tag"><option value="">Todas as tags</option>{tags.map((tag) => <option value={tag}>{tag}</option>)}</select></label>
+      <label><span class="sr-only">Ordenação</span><select id="sort-notes"><option value="updated">Mais recentes</option><option value="title">Título A–Z</option></select></label>
+      <button class="filter-reset" type="reset">Limpar</button>
+    </form>
+
+    <div class="filtered-count" id="filtered-count" aria-live="polite"></div>
+    <div class="note-list" id="note-list">
+      {[...notes].sort((a, b) => (b.data.updatedAt ?? b.data.createdAt).getTime() - (a.data.updatedAt ?? a.data.createdAt).getTime()).map((note) => {
+        const parent = note.id.split('/').slice(0, -1).join('/');
+        const date = note.data.updatedAt ?? note.data.createdAt;
+        return <article class="note-list-item" data-category={parent} data-status={note.data.status} data-tags={note.data.tags.join('|')} data-title={note.data.title.toLocaleLowerCase('pt-BR')} data-search={`${note.data.title} ${note.data.description ?? ''} ${note.data.tags.join(' ')} ${parent}`.toLocaleLowerCase('pt-BR')} data-updated={(note.data.updatedAt ?? note.data.createdAt).getTime()}>
+          <a class="note-list-main" href={noteUrl(note)}>
+            <span class="note-list-copy"><strong>{note.data.title}</strong><span>{note.data.description ?? 'Sem descrição.'}</span></span>
+            <ArrowRight class="note-arrow" size={15} />
+          </a>
+          <div class="note-list-meta"><a href={`/notas/?categoria=${encodeURIComponent(parent)}`}>{categoryName(parent)}</a>{note.data.tags.map((tag) => <span class="tag">{tag}</span>)}<time datetime={date.toISOString()}>{dateFormat.format(date)}</time></div>
+        </article>;
+      })}
+    </div>
+    <p class="no-filter-results" id="no-filter-results" hidden>Nenhuma anotação corresponde aos filtros selecionados.</p>
+  </div>
+</BaseLayout>

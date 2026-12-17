@@ -1,0 +1,89 @@
+---
+import { ChevronRight, X } from '@lucide/astro';
+import type { Note } from '../lib/notes';
+import { categoryPath, getCategories, noteUrl } from '../lib/notes';
+const { notes, activePath = '' } = Astro.props as { notes: Note[]; activePath?: string };
+const categories = getCategories(notes);
+const selectedCategory = Astro.url.searchParams.get('categoria') ?? '';
+type TreeEntry = { type: 'category' | 'note'; key: string; parent: string; depth: number; label: string; href: string; active: boolean; expandable: boolean; expanded: boolean; visible: boolean };
+const entries: TreeEntry[] = [];
+const categoriesByParent = new Map<string, typeof categories>();
+for (const category of categories) {
+  const parent = category.path.split('/').slice(0, -1).join('/');
+  categoriesByParent.set(parent, [...(categoriesByParent.get(parent) ?? []), category]);
+}
+const notesByParent = new Map<string, Note[]>();
+for (const note of notes) {
+  const parent = categoryPath(note).join('/');
+  notesByParent.set(parent, [...(notesByParent.get(parent) ?? []), note]);
+}
+const activeNote = notes.find((note) => noteUrl(note) === activePath);
+const activeFolder = activeNote ? categoryPath(activeNote).join('/') : selectedCategory;
+const openFolders = new Set(categories.filter(({ path }) => Boolean(activeFolder && (activeFolder === path || activeFolder.startsWith(`${path}/`)))).map(({ path }) => path));
+function addBranch(parent: string, depth: number) {
+  for (const category of categoriesByParent.get(parent) ?? []) {
+    const key = `category:${category.path}`;
+    const childCategories = categoriesByParent.get(category.path) ?? [];
+    const childNotes = notesByParent.get(category.path) ?? [];
+    const isActive = selectedCategory === category.path;
+    const expanded = Boolean(activeFolder && (activeFolder === category.path || activeFolder.startsWith(`${category.path}/`)));
+    entries.push({ type: 'category', key, parent: parent ? `category:${parent}` : '', depth, label: category.path.split('/').at(-1)?.replaceAll('-', ' ').replaceAll('_', ' ') ?? category.name, href: `/notas/?categoria=${encodeURIComponent(category.path)}`, active: isActive, expandable: childCategories.length + childNotes.length > 0, expanded, visible: !parent || openFolders.has(parent) });
+    addBranch(category.path, depth + 1);
+    for (const note of childNotes) entries.push({ type: 'note', key: `note:${note.id}`, parent: key, depth: depth + 1, label: note.data.title, href: noteUrl(note), active: activePath === noteUrl(note), expandable: false, expanded: false, visible: openFolders.has(category.path) });
+  }
+  for (const note of notesByParent.get(parent) ?? []) {
+    if (parent) continue;
+    entries.push({ type: 'note', key: `note:${note.id}`, parent: '', depth, label: note.data.title, href: noteUrl(note), active: activePath === noteUrl(note), expandable: false, expanded: false, visible: true });
+  }
+}
+addBranch('', 0);
+const searchIndex = notes.map((note) => ({ title: note.data.title, description: note.data.description ?? '', tags: note.data.tags, text: note.body, url: noteUrl(note), category: categoryPath(note).join(' / ').replaceAll('-', ' ') }));
+const safeIndex = JSON.stringify(searchIndex).replaceAll('<', '\\u003c');
+---
+<aside class="sidebar" id="sidebar" aria-label="Navegação principal">
+  <div class="sidebar-top">
+    <div class="identity">
+      <a class="brand" href="/" aria-label="Digital Garden, página inicial">Digital Garden</a>
+      <span class="brand-caption">Minha biblioteca pessoal</span>
+    </div>
+    <button class="icon-button mobile-close" type="button" data-sidebar-close aria-label="Fechar navegação"><X size={18} /></button>
+  </div>
+
+  <div class="search-wrap" id="search-wrap">
+    <label class="search-box" for="garden-search">
+      <input id="garden-search" type="search" placeholder="Buscar anotações..." autocomplete="off" aria-label="Buscar por título, conteúdo, descrição ou tag" />
+      <kbd>Ctrl+K</kbd>
+    </label>
+    <div class="search-results" id="search-results" hidden aria-live="polite"></div>
+  </div>
+
+  <nav class="primary-nav" aria-label="Páginas">
+    <a class:list={['nav-link', activePath === '/' && 'is-active']} href="/">Início</a>
+    <a class:list={['nav-link', activePath === '/notas' && 'is-active']} href="/notas/">Todas as anotações</a>
+  </nav>
+
+  <div class="nav-divider" aria-hidden="true"></div>
+  <h2 class="nav-section-title">Explorar conhecimento</h2>
+  <nav class="category-nav" aria-label="Categorias, subcategorias e anotações">
+    {entries.map((entry) => <div class:list={['category-node', entry.type === 'note' && 'note-node']} data-tree-key={entry.key} data-tree-parent={entry.parent} data-depth={entry.depth} style={`--depth-indent:${entry.depth * 8}px`} hidden={!entry.visible}>
+      <div class="category-row">
+        {entry.expandable
+          ? <button class="category-toggle" type="button" data-tree-toggle aria-label={`Expandir ${entry.label}`} aria-expanded={entry.expanded}><ChevronRight size={15} stroke-width={1.8} /></button>
+          : <span class="category-toggle-spacer" aria-hidden="true"></span>}
+        <a class:list={['category-link', entry.type === 'note' && 'note-link', entry.active && 'is-active']} title={entry.label} href={entry.href} aria-current={entry.active ? 'page' : undefined}>
+          <span class="category-label">{entry.label}</span>
+        </a>
+      </div>
+    </div>)}
+    {entries.length === 0 && <p class="empty-nav">Adicione notas em <code>content/</code> para começar.</p>}
+  </nav>
+
+  <div class="sidebar-bottom">
+    <button class="theme-toggle" type="button" data-theme-toggle aria-label="Alternar tema claro e escuro">
+      <span>Aparência</span>
+      <span class="theme-action" data-theme-label>Tema escuro</span>
+    </button>
+  </div>
+</aside>
+<div class="sidebar-backdrop" data-sidebar-close></div>
+<script type="application/json" id="notes-index" set:html={safeIndex}></script>
